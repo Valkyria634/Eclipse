@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>Eclipse en Urriés · En vivo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --sky-deep:#0a0d1a;
+    --sky-mid:#161c34;
+    --sky-card:#1c2340;
+    --corona-gold:#f4c77b;
+    --corona-white:#fdf6e8;
+    --copper:#c97a4a;
+    --shadow-disc:#050609;
+    --cream:#f4efe4;
+    --cream-dim:#c9c3b4;
+    --ok:#8fd1a8;
+    --err:#e2857a;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    background:var(--sky-deep);
+    color:var(--cream);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    overflow-x:hidden;
+  }
+  .mono{font-family:'Space Mono',monospace; letter-spacing:0.02em;}
+  .display{font-family:'Fraunces',serif;}
+  
+  /* Shared Eclipse Hero */
+  .eclipse-hero{
+    position:relative;
+    height:150px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    overflow:hidden;
+  }
+  .eclipse-hero .sun{
+    position:absolute;
+    width:96px; height:96px; border-radius:50%;
+    background:radial-gradient(circle at 35% 35%, var(--corona-white), var(--corona-gold) 55%, var(--copper) 100%);
+    box-shadow:0 0 40px 10px rgba(244,199,123,0.35), 0 0 90px 30px rgba(244,199,123,0.15);
+  }
+  .eclipse-hero .moon{
+    position:absolute;
+    width:96px; height:96px; border-radius:50%;
+    background:var(--shadow-disc);
+    animation:transit 9s ease-in-out infinite;
+  }
+  .eclipse-hero .flash{
+    position:absolute; width:96px; height:96px; border-radius:50%;
+    opacity:0;
+    box-shadow:0 0 60px 24px rgba(253,246,232,0.9);
+    animation:flash 9s ease-in-out infinite;
+  }
+  @keyframes transit{
+    0%{transform:translateX(-140px);}
+    45%{transform:translateX(-4px);}
+    50%{transform:translateX(0px);}
+    55%{transform:translateX(4px);}
+    100%{transform:translateX(140px);}
+  }
+  @keyframes flash{
+    0%,40%{opacity:0;}
+    48%,52%{opacity:1;}
+    60%,100%{opacity:0;}
+  }
+
+  /* Guest View */
+  #guestView{
+    max-width:480px;
+    margin:0 auto;
+    padding:0 20px 48px;
+    display:block;
+  }
+  .title-block{
+    text-align:center;
+    padding:18px 0 6px;
+  }
+  .title-block h1{
+    font-size:26px;
+    font-weight:600;
+    line-height:1.15;
+  }
+  .title-block .sub{
+    margin-top:6px;
+    font-size:12.5px;
+    color:var(--cream-dim);
+    text-transform:uppercase;
+    letter-spacing:0.09em;
+  }
+
+  .card{
+    background:var(--sky-card);
+    border:1px solid rgba(244,199,123,0.18);
+    border-radius:18px;
+    padding:20px;
+    margin-top:22px;
+    box-shadow:0 12px 30px rgba(0,0,0,0.35);
+  }
+  .card h2{
+    font-size:14px;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+    color:var(--corona-gold);
+    margin-bottom:14px;
+    font-weight:700;
+  }
+  .qr-card{
+    display:flex;
+    align-items:center;
+    gap:14px;
+  }
+  .qr-thumb{
+    width:64px; height:64px;
+    border-radius:8px;
+    background:var(--corona-white);
+    padding:4px;
+    flex-shrink:0;
+  }
+  .qr-card-title{
+    font-size:13.5px; font-weight:700; color:var(--corona-gold);
+  }
+  .qr-card-sub{
+    font-size:12px; color:var(--cream-dim); margin-top:2px;
+  }
+
+  /* Form & Interactive Messages */
+  .msg-form{
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+  }
+  .msg-input, .msg-textarea{
+    width:100%;
+    background:rgba(10,13,26,0.6);
+    border:1px solid rgba(244,199,123,0.3);
+    border-radius:10px;
+    padding:12px;
+    color:var(--cream);
+    font-family:'Inter',sans-serif;
+    font-size:14px;
+    outline:none;
+  }
+  .msg-input:focus, .msg-textarea:focus{
+    border-color:var(--corona-gold);
+  }
+  .btn-send{
+    background:var(--corona-gold);
+    color:var(--sky-deep);
+    border:none;
+    border-radius:10px;
+    padding:12px;
+    font-weight:700;
+    font-size:14px;
+    cursor:pointer;
+    transition:background 0.2s;
+  }
+  .btn-send:hover{
+    background:var(--corona-white);
+  }
+
+  .feed-list{
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    margin-top:14px;
+    max-height:350px;
+    overflow-y:auto;
+  }
+  .feed-empty{
+    color:var(--cream-dim);
+    font-size:13px;
+    text-align:center;
+    padding:18px 4px;
+  }
+  .feed-item{
+    background:rgba(10,13,26,0.5);
+    border-radius:12px;
+    padding:12px;
+    border:1px solid rgba(244,239,228,0.08);
+  }
+  .feed-item .name{font-size:12.5px; font-weight:600; color:var(--corona-gold);}
+  .feed-item .msg{font-size:13.5px; line-height:1.35; margin-top:4px; word-break:break-word;}
+
+  .mode-link{
+    display:block;
+    width:100%;
+    text-align:center;
+    margin-top:26px;
+    font-size:11.5px;
+    color:var(--cream-dim);
+    text-decoration:none;
+    opacity:0.7;
+    background:none;
+    border:none;
+    font-family:'Inter',sans-serif;
+    cursor:pointer;
+  }
+
+  /* Wall View */
+  #wallView{
+    display:none;
+    position:relative;
+    min-height:100vh;
+    padding:28px 34px 100px;
+  }
+  .corona-bg{
+    position:fixed; inset:0;
+    background:
+      radial-gradient(circle at 50% 42%, rgba(244,199,123,0.16), transparent 45%),
+      radial-gradient(circle at 50% 42%, rgba(201,122,74,0.10), transparent 65%),
+      var(--sky-deep);
+    animation:pulse 7s ease-in-out infinite;
+    z-index:0;
+  }
+  @keyframes pulse{
+    0%,100%{opacity:1;}
+    50%{opacity:0.75;}
+  }
+  .wall-header{
+    position:relative; z-index:1;
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:10px;
+    border-bottom:1px solid rgba(244,199,123,0.2);
+    padding-bottom:14px;
+  }
+  .wall-header h1{font-size:28px; font-weight:600;}
+  .wall-header .sub{font-size:13px; color:var(--corona-gold); letter-spacing:0.08em; text-transform:uppercase;}
+
+  .wall-grid{
+    position:relative; z-index:1;
+    margin-top:26px;
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(260px, 1fr));
+    gap:18px;
+  }
+  .wall-card{
+    background:var(--sky-card);
+    border:1px solid rgba(244,199,123,0.18);
+    border-radius:16px;
+    padding:16px;
+    box-shadow:0 10px 26px rgba(0,0,0,0.4);
+    animation:ignite 0.5s ease-out;
+  }
+  @keyframes ignite{
+    from{opacity:0; transform:scale(0.9) translateY(10px);}
+    to{opacity:1; transform:scale(1) translateY(0);}
+  }
+  .wall-card .name{font-size:13px; font-weight:700; color:var(--corona-gold);}
+  .wall-card .msg{font-size:16px; line-height:1.4; margin-top:6px;}
+
+  .wall-qr{
+    position:fixed;
+    bottom:22px; left:22px;
+    z-index:10;
+    background:var(--corona-white);
+    border-radius:14px;
+    padding:10px;
+    display:flex;
+    align-items:center;
+    gap:12px;
+    box-shadow:0 10px 30px rgba(0,0,0,0.45);
+  }
+  .wall-qr img{width:80px; height:80px; display:block; border-radius:6px;}
+  .wall-qr .qr-caption{color:var(--shadow-disc); max-width:110px;}
+  .wall-qr .qr-caption .line1{font-size:12px; font-weight:700; line-height:1.2;}
+  .wall-qr .qr-caption .line2{font-size:10px; color:#4a4536; margin-top:3px; text-transform:uppercase;}
+</style>
+</head>
+<body>
+
+<!-- VISTA INVITADO -->
+<div id="guestView">
+  <div class="eclipse-hero">
+    <div class="sun"></div>
+    <div class="moon"></div>
+    <div class="flash"></div>
+  </div>
+  
+  <div class="title-block">
+    <h1 class="display">Eclipse Total · Urriés</h1>
+    <div class="sub mono">12 de agosto de 2026</div>
+  </div>
+
+  <div class="card qr-card">
+    <img id="guestQrImg" src="" alt="QR Evento" class="qr-thumb">
+    <div class="qr-card-text">
+      <div class="qr-card-title">¡Invita a tus acompañantes!</div>
+      <div class="qr-card-sub">Escaneen este código para entrar a la web en vivo</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Dejar un mensaje en el Muro</h2>
+    <form id="msgForm" class="msg-form">
+      <input type="text" id="userName" class="msg-input" placeholder="Tu nombre o apodo" required maxlength="30">
+      <textarea id="userMsg" class="msg-textarea" placeholder="Escribe tus impresiones del eclipse..." rows="3" required maxlength="200"></textarea>
+      <button type="submit" class="btn-send">Publicar mensaje</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Mensajes recientes</h2>
+    <div id="guestFeed" class="feed-list">
+      <div class="feed-empty">Sé el primero en publicar un mensaje...</div>
+    </div>
+  </div>
+
+  <button class="mode-link" onclick="toggleView('wall')">▶ Cambiar a Modo Muro / Proyector</button>
+</div>
+
+<!-- VISTA MURO EN VIVO (PARA PROYECTOR O PANTALLA GRANDE) -->
+<div id="wallView">
+  <div class="corona-bg"></div>
+  
+  <div class="wall-header">
+    <div>
+      <h1 class="display">Eclipse Total · Urriés</h1>
+      <div class="sub mono">Muro de comentarios en vivo</div>
+    </div>
+    <button class="mode-link" style="margin:0; width:auto;" onclick="toggleView('guest')">Ver Modo Invitado</button>
+  </div>
+
+  <div id="wallGrid" class="wall-grid"></div>
+
+  <div class="wall-qr">
+    <img id="wallQrImg" src="" alt="Escanea para participar">
+    <div class="qr-caption">
+      <div class="line1">Escanea y publica</div>
+      <div class="line2">En vivo</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Gestión de mensajes mediante LocalStorage
+  const STORAGE_KEY = 'urries_eclipse_messages';
+
+  function getMessages() {
+    const data = localStorage.getItem(STORAGE_KEY);
+    return data ? JSON.parse(data) : [];
+  }
+
+  function saveMessage(name, text) {
+    const messages = getMessages();
+    messages.unshift({
+      id: Date.now(),
+      name: name,
+      text: text,
+      time: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})
+    });
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(messages));
+    renderMessages();
+  }
+
+  function renderMessages() {
+    const messages = getMessages();
+
+    // Actualizar Feed de Invitados
+    const guestFeed = document.getElementById('guestFeed');
+    if (messages.length === 0) {
+      guestFeed.innerHTML = '<div class="feed-empty">Sé el primero en publicar un mensaje...</div>';
+    } else {
+      guestFeed.innerHTML = messages.map(m => `
+        <div class="feed-item">
+          <div class="name">${escapeHtml(m.name)} <span style="font-weight:400; opacity:0.6; font-size:10px;">· ${m.time}</span></div>
+          <div class="msg">${escapeHtml(m.text)}</div>
+        </div>
+      `).join('');
+    }
+
+    // Actualizar Grid del Muro
+    const wallGrid = document.getElementById('wallGrid');
+    if (wallGrid) {
+      if (messages.length === 0) {
+        wallGrid.innerHTML = '<div style="color:var(--cream-dim); z-index:1; grid-column: 1/-1; text-align:center; padding:40px;">Esperando los primeros mensajes del evento...</div>';
+      } else {
+        wallGrid.innerHTML = messages.map(m => `
+          <div class="wall-card">
+            <div class="name">${escapeHtml(m.name)}</div>
+            <div class="msg">${escapeHtml(m.text)}</div>
+          </div>
+        `).join('');
+      }
+    }
+  }
+
+  function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.innerText = text;
+    return div.innerHTML;
+  }
+
+  // Configuración de vista (Muro vs Invitado)
+  function toggleView(mode) {
+    const guestView = document.getElementById('guestView');
+    const wallView = document.getElementById('wallView');
+    
+    if (mode === 'wall') {
+      guestView.style.display = 'none';
+      wallView.style.display = 'block';
+    } else {
+      guestView.style.display = 'block';
+      wallView.style.display = 'none';
+    }
+  }
+
+  // Generación dinámica del QR apuntando a la URL actual
+  function setupQR() {
+    const currentUrl = window.location.href.split('?')[0];
+    const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(currentUrl)}`;
+    
+    document.getElementById('guestQrImg').src = qrApiUrl;
+    document.getElementById('wallQrImg').src = qrApiUrl;
+  }
+
+  // Event Listeners
+  document.getElementById('msgForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const nameInput = document.getElementById('userName');
+    const msgInput = document.getElementById('userMsg');
+    
+    if (nameInput.value.trim() && msgInput.value.trim()) {
+      saveMessage(nameInput.value.trim(), msgInput.value.trim());
+      msgInput.value = '';
+    }
+  });
+
+  // Inicialización
+  window.addEventListener('DOMContentLoaded', () => {
+    setupQR();
+    renderMessages();
+    
+    // Detectar si se abrió con parametro ?vista=muro
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('vista') === 'muro') {
+      toggleView('wall');
+    }
+
+    // Sincronizar cambios en tiempo real entre pestañas/dispositivos
+    window.addEventListener('storage', renderMessages);
+  });
+</script>
+</body>
+</html>
