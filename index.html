@@ -109,6 +109,8 @@
     align-items:center;
     justify-content:space-between;
     margin-bottom:14px;
+    flex-wrap:wrap;
+    gap:8px;
   }
   .card h2{
     font-size:14px;
@@ -224,6 +226,19 @@
   .btn-delete:hover{
     opacity:1;
     background:rgba(226,133,122,0.15);
+  }
+  .btn-clear-all{
+    background:rgba(226,133,122,0.12);
+    border:1px solid rgba(226,133,122,0.3);
+    color:var(--err);
+    font-size:11px;
+    padding:4px 8px;
+    border-radius:6px;
+    cursor:pointer;
+    transition:all 0.2s;
+  }
+  .btn-clear-all:hover{
+    background:rgba(226,133,122,0.25);
   }
 
   .mode-link{
@@ -360,7 +375,10 @@
   <div class="card">
     <div class="card-header">
       <h2>Mensajes recientes</h2>
-      <span id="guestCounter" class="badge-counter mono">0 mensajes</span>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span id="guestCounter" class="badge-counter mono">0 mensajes</span>
+        <button class="btn-clear-all" onclick="clearAllMessages()">🧹 Vaciar todo</button>
+      </div>
     </div>
     <div id="guestFeed" class="feed-list">
       <div class="feed-empty">Sé el primero en publicar un mensaje...</div>
@@ -381,6 +399,7 @@
     </div>
     <div class="wall-stats">
       <span id="wallCounter" class="badge-counter mono" style="font-size:14px; padding:6px 14px;">0 personas han comentado</span>
+      <button class="btn-clear-all" onclick="clearAllMessages()">🧹 Vaciar todo</button>
       <button class="mode-link" style="margin:0; width:auto;" onclick="toggleView('guest')">Ver Modo Invitado</button>
     </div>
   </div>
@@ -397,7 +416,8 @@
 </div>
 
 <script>
-  // Gestión de mensajes mediante LocalStorage
+  // CONFIGURACIÓN DE SEGURIDAD
+  const ADMIN_PASSWORD = '1234'; // Cambia esta clave si deseas
   const STORAGE_KEY = 'urries_eclipse_messages';
 
   function getMessages() {
@@ -417,11 +437,44 @@
     renderMessages();
   }
 
+  function checkAdminPassword() {
+    const pwd = prompt("Introduce la contraseña de administrador:");
+    if (pwd === ADMIN_PASSWORD) {
+      return true;
+    } else if (pwd !== null) {
+      alert("Contraseña incorrecta. Acción denegada.");
+    }
+    return false;
+  }
+
   function deleteMessage(id) {
+    // 1º Pide la contraseña
+    if (!checkAdminPassword()) {
+      return; 
+    }
+    // 2º Si la clave es correcta, pide confirmación final
     if (confirm('¿Estás seguro de que deseas eliminar este mensaje?')) {
       let messages = getMessages();
       messages = messages.filter(m => m.id !== id);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(messages));
+      renderMessages();
+    }
+  }
+
+  function clearAllMessages() {
+    const messages = getMessages();
+    if (messages.length === 0) {
+      alert("El muro ya está vacío.");
+      return;
+    }
+    
+    // 1º Pide la contraseña
+    if (!checkAdminPassword()) {
+      return;
+    }
+    // 2º Si la clave es correcta, pide confirmación final
+    if (confirm("⚠️ ¿Estás seguro de que deseas eliminar TODOS los mensajes del muro?")) {
+      localStorage.removeItem(STORAGE_KEY);
       renderMessages();
     }
   }
