@@ -104,14 +104,29 @@
     margin-top:22px;
     box-shadow:0 12px 30px rgba(0,0,0,0.35);
   }
+  .card-header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:14px;
+  }
   .card h2{
     font-size:14px;
     text-transform:uppercase;
     letter-spacing:0.08em;
     color:var(--corona-gold);
-    margin-bottom:14px;
     font-weight:700;
   }
+  .badge-counter{
+    background:rgba(244,199,123,0.15);
+    color:var(--corona-gold);
+    border:1px solid rgba(244,199,123,0.3);
+    border-radius:20px;
+    padding:3px 10px;
+    font-size:12px;
+    font-weight:600;
+  }
+
   .qr-card{
     display:flex;
     align-items:center;
@@ -170,7 +185,7 @@
     display:flex;
     flex-direction:column;
     gap:12px;
-    margin-top:14px;
+    margin-top:4px;
     max-height:350px;
     overflow-y:auto;
   }
@@ -185,9 +200,31 @@
     border-radius:12px;
     padding:12px;
     border:1px solid rgba(244,239,228,0.08);
+    position:relative;
+  }
+  .feed-item-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
   }
   .feed-item .name{font-size:12.5px; font-weight:600; color:var(--corona-gold);}
   .feed-item .msg{font-size:13.5px; line-height:1.35; margin-top:4px; word-break:break-word;}
+  
+  .btn-delete{
+    background:none;
+    border:none;
+    color:var(--err);
+    cursor:pointer;
+    font-size:14px;
+    opacity:0.6;
+    padding:2px 6px;
+    border-radius:4px;
+    transition:all 0.2s;
+  }
+  .btn-delete:hover{
+    opacity:1;
+    background:rgba(226,133,122,0.15);
+  }
 
   .mode-link{
     display:block;
@@ -236,6 +273,11 @@
   }
   .wall-header h1{font-size:28px; font-weight:600;}
   .wall-header .sub{font-size:13px; color:var(--corona-gold); letter-spacing:0.08em; text-transform:uppercase;}
+  .wall-stats{
+    display:flex;
+    align-items:center;
+    gap:15px;
+  }
 
   .wall-grid{
     position:relative; z-index:1;
@@ -251,13 +293,19 @@
     padding:16px;
     box-shadow:0 10px 26px rgba(0,0,0,0.4);
     animation:ignite 0.5s ease-out;
+    position:relative;
   }
   @keyframes ignite{
     from{opacity:0; transform:scale(0.9) translateY(10px);}
     to{opacity:1; transform:scale(1) translateY(0);}
   }
+  .wall-card-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+  }
   .wall-card .name{font-size:13px; font-weight:700; color:var(--corona-gold);}
-  .wall-card .msg{font-size:16px; line-height:1.4; margin-top:6px;}
+  .wall-card .msg{font-size:16px; line-height:1.4; margin-top:6px; word-break:break-word;}
 
   .wall-qr{
     position:fixed;
@@ -310,7 +358,10 @@
   </div>
 
   <div class="card">
-    <h2>Mensajes recientes</h2>
+    <div class="card-header">
+      <h2>Mensajes recientes</h2>
+      <span id="guestCounter" class="badge-counter mono">0 mensajes</span>
+    </div>
     <div id="guestFeed" class="feed-list">
       <div class="feed-empty">Sé el primero en publicar un mensaje...</div>
     </div>
@@ -328,7 +379,10 @@
       <h1 class="display">Eclipse Total · Urriés</h1>
       <div class="sub mono">Muro de comentarios en vivo</div>
     </div>
-    <button class="mode-link" style="margin:0; width:auto;" onclick="toggleView('guest')">Ver Modo Invitado</button>
+    <div class="wall-stats">
+      <span id="wallCounter" class="badge-counter mono" style="font-size:14px; padding:6px 14px;">0 personas han comentado</span>
+      <button class="mode-link" style="margin:0; width:auto;" onclick="toggleView('guest')">Ver Modo Invitado</button>
+    </div>
   </div>
 
   <div id="wallGrid" class="wall-grid"></div>
@@ -363,17 +417,34 @@
     renderMessages();
   }
 
+  function deleteMessage(id) {
+    if (confirm('¿Estás seguro de que deseas eliminar este mensaje?')) {
+      let messages = getMessages();
+      messages = messages.filter(m => m.id !== id);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(messages));
+      renderMessages();
+    }
+  }
+
   function renderMessages() {
     const messages = getMessages();
+    const count = messages.length;
+
+    // Actualizar Contadores
+    document.getElementById('guestCounter').innerText = `${count} ${count === 1 ? 'mensaje' : 'mensajes'}`;
+    document.getElementById('wallCounter').innerText = `${count} ${count === 1 ? 'persona ha comentado' : 'personas han comentado'}`;
 
     // Actualizar Feed de Invitados
     const guestFeed = document.getElementById('guestFeed');
-    if (messages.length === 0) {
+    if (count === 0) {
       guestFeed.innerHTML = '<div class="feed-empty">Sé el primero en publicar un mensaje...</div>';
     } else {
       guestFeed.innerHTML = messages.map(m => `
         <div class="feed-item">
-          <div class="name">${escapeHtml(m.name)} <span style="font-weight:400; opacity:0.6; font-size:10px;">· ${m.time}</span></div>
+          <div class="feed-item-header">
+            <div class="name">${escapeHtml(m.name)} <span style="font-weight:400; opacity:0.6; font-size:10px;">· ${m.time}</span></div>
+            <button class="btn-delete" onclick="deleteMessage(${m.id})" title="Borrar mensaje">🗑️</button>
+          </div>
           <div class="msg">${escapeHtml(m.text)}</div>
         </div>
       `).join('');
@@ -382,12 +453,15 @@
     // Actualizar Grid del Muro
     const wallGrid = document.getElementById('wallGrid');
     if (wallGrid) {
-      if (messages.length === 0) {
+      if (count === 0) {
         wallGrid.innerHTML = '<div style="color:var(--cream-dim); z-index:1; grid-column: 1/-1; text-align:center; padding:40px;">Esperando los primeros mensajes del evento...</div>';
       } else {
         wallGrid.innerHTML = messages.map(m => `
           <div class="wall-card">
-            <div class="name">${escapeHtml(m.name)}</div>
+            <div class="wall-card-header">
+              <div class="name">${escapeHtml(m.name)}</div>
+              <button class="btn-delete" onclick="deleteMessage(${m.id})" title="Borrar mensaje">🗑️</button>
+            </div>
             <div class="msg">${escapeHtml(m.text)}</div>
           </div>
         `).join('');
@@ -441,7 +515,7 @@
     setupQR();
     renderMessages();
     
-    // Detectar si se abrió con parametro ?vista=muro
+    // Detectar si se abrió con parámetro ?vista=muro
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.get('vista') === 'muro') {
       toggleView('wall');
